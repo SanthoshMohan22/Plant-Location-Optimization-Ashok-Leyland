@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plant Location Optimizer — Ashok Leyland</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════ HEADER -->
+<header class="app-header">
+  <div class="header-inner">
+    <div class="header-logo">
+      <div class="logo-badge">AL</div>
+      <div class="header-titles">
+        <h1>Plant Location Optimization</h1>
+        <span class="header-sub">Ashok Leyland — Strategic Site Selection Engine</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span class="status-pill" id="statusPill">Ready</span>
+      <button class="btn btn-outline" id="exportExcelBtn" onclick="exportExcel()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export Excel
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════════════ LAYOUT -->
+<div class="app-layout">
+
+  <!-- ══════════════════════════════════════════════════ LEFT PANEL -->
+  <aside class="left-panel">
+
+    <!-- File Upload -->
+    <div class="panel-section">
+      <div class="section-title">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Data Source
+      </div>
+      <div class="upload-zone" id="uploadZone">
+        <div class="upload-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+        </div>
+        <p class="upload-text">Drop Excel / CSV here</p>
+        <p class="upload-hint">or click to browse</p>
+        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" hidden />
+      </div>
+      <div class="upload-status" id="uploadStatus">
+        <span class="upload-status-icon">✓</span>
+        <span id="uploadStatusText">Using default dataset (28 locations)</span>
+      </div>
+    </div>
+
+    <!-- Weight Configuration -->
+    <div class="panel-section">
+      <div class="section-title">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+        Criteria Weights
+      </div>
+      <div class="weight-total-bar">
+        <span>Total Weight</span>
+        <span class="weight-total-value" id="weightTotal">100%</span>
+      </div>
+      <div class="weight-progress-track">
+        <div class="weight-progress-fill" id="weightProgressFill" style="width:100%"></div>
+      </div>
+
+      <div class="sliders-container" id="slidersContainer">
+        <!-- Sliders injected by JS -->
+      </div>
+
+      <div class="weight-actions">
+        <button class="btn btn-ghost btn-sm" onclick="resetWeights()">Reset Equal</button>
+        <button class="btn btn-ghost btn-sm" onclick="normalizeWeights()">Normalize</button>
+      </div>
+    </div>
+
+    <!-- Constraint Filters -->
+    <div class="panel-section">
+      <div class="section-title">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+        Constraint Filters
+        <span class="section-hint">(min score threshold)</span>
+      </div>
+      <div id="constraintsContainer">
+        <!-- Constraint sliders injected by JS -->
+      </div>
+    </div>
+
+    <!-- Scenario Selector -->
+    <div class="panel-section">
+      <div class="section-title">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        Scenario
+      </div>
+      <div class="scenario-cards">
+        <label class="scenario-card active" data-scenario="base">
+          <input type="radio" name="scenario" value="base" checked hidden />
+          <div class="scenario-icon">⚖️</div>
+          <div class="scenario-name">Base Case</div>
+          <div class="scenario-desc">Balanced weights</div>
+        </label>
+        <label class="scenario-card" data-scenario="cost_optimized">
+          <input type="radio" name="scenario" value="cost_optimized" hidden />
+          <div class="scenario-icon">💰</div>
+          <div class="scenario-name">Cost-Optimized</div>
+          <div class="scenario-desc">Higher CAPEX & Logistics</div>
+        </label>
+        <label class="scenario-card" data-scenario="growth_focused">
+          <input type="radio" name="scenario" value="growth_focused" hidden />
+          <div class="scenario-icon">🚀</div>
+          <div class="scenario-name">Growth-Focused</div>
+          <div class="scenario-desc">Higher Vendor & Scale</div>
+        </label>
+      </div>
+    </div>
+
+    <!-- Run Button -->
+    <button class="btn btn-primary btn-run" id="runBtn" onclick="runOptimization()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      Run Optimization
+    </button>
+
+  </aside>
+
+  <!-- ══════════════════════════════════════════════════ MAIN AREA -->
+  <main class="main-area">
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+      <div class="loading-card">
+        <div class="spinner"></div>
+        <p class="loading-text">Running Optimization Engine…</p>
+        <p class="loading-sub">Monte Carlo simulation in progress (1000 iterations)</p>
+      </div>
+    </div>
+
+    <!-- Welcome / Empty State -->
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">🏭</div>
+      <h2>Ready to Optimize</h2>
+      <p>Configure weights and constraints in the left panel, then click <strong>Run Optimization</strong> to analyze all 28 candidate locations.</p>
+      <button class="btn btn-primary" onclick="runOptimization()">Run with Default Settings</button>
+    </div>
+
+    <!-- Results Area (hidden until first run) -->
+    <div class="results-area" id="resultsArea" style="display:none">
+
+      <!-- Stats Bar -->
+      <div class="stats-bar">
+        <div class="stat-card">
+          <div class="stat-value" id="statTotal">28</div>
+          <div class="stat-label">Total Locations</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statFeasible">28</div>
+          <div class="stat-label">Feasible</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statTopScore">—</div>
+          <div class="stat-label">Top Score</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statScenario">Base</div>
+          <div class="stat-label">Scenario</div>
+        </div>
+      </div>
+
+      <!-- Top 5 Recommendations -->
+      <section class="section-block">
+        <div class="section-header">
+          <h2 class="section-heading">
+            <span class="heading-accent">Top 5</span> Recommended Locations
+          </h2>
+        </div>
+        <div class="top5-grid" id="top5Grid">
+          <!-- Cards injected by JS -->
+        </div>
+      </section>
+
+      <!-- Charts Row 1 -->
+      <div class="charts-row">
+        <div class="chart-card chart-wide">
+          <div class="chart-card-header">
+            <h3>All Locations — Composite Score Ranking</h3>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="barChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Row 2 -->
+      <div class="charts-row charts-row-2">
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <h3>Top 3 Locations — Criteria Comparison</h3>
+          </div>
+          <div class="chart-wrapper chart-wrapper-sq">
+            <canvas id="radarChart"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <h3>Score vs Risk (Monte Carlo)</h3>
+          </div>
+          <div class="chart-wrapper chart-wrapper-sq">
+            <canvas id="scatterChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scenario Comparison Chart -->
+      <div class="charts-row">
+        <div class="chart-card chart-wide">
+          <div class="chart-card-header">
+            <h3>Scenario Comparison — Top 10 Locations</h3>
+          </div>
+          <div class="chart-wrapper chart-wrapper-md">
+            <canvas id="scenarioChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full Rankings Table -->
+      <section class="section-block">
+        <div class="section-header">
+          <h2 class="section-heading">Full Rankings</h2>
+          <div class="table-controls">
+            <input type="text" class="search-input" id="tableSearch" placeholder="Search location…" oninput="filterTable()" />
+            <select class="select-input" id="regionFilter" onchange="filterTable()">
+              <option value="">All Regions</option>
+              <option value="South">South</option>
+              <option value="West">West</option>
+              <option value="North">North</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table" id="rankingsTable">
+            <thead>
+              <tr>
+                <th onclick="sortTable('rank')" class="sortable">Rank <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('location')" class="sortable">Location <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('state')" class="sortable">State <span class="sort-icon">↕</span></th>
+                <th>Region</th>
+                <th onclick="sortTable('composite_score')" class="sortable">Score <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('vendor_base')" class="sortable">Vendor <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('manpower')" class="sortable">Manpower <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('capex')" class="sortable">CAPEX <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('govt_tax')" class="sortable">Govt/Tax <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('logistics')" class="sortable">Logistics <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('economies_scale')" class="sortable">Scale <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('monte_carlo_mean')" class="sortable">MC Mean <span class="sort-icon">↕</span></th>
+                <th>CI Range</th>
+                <th onclick="sortTable('risk_level')" class="sortable">Risk <span class="sort-icon">↕</span></th>
+                <th>Feasible</th>
+              </tr>
+            </thead>
+            <tbody id="rankingsBody">
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Export Footer -->
+      <div class="export-footer">
+        <button class="btn btn-primary" onclick="exportExcel()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export to Excel
+        </button>
+        <button class="btn btn-outline" onclick="exportPDF()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Export to PDF
+        </button>
+      </div>
+
+    </div><!-- /results-area -->
+  </main>
+</div><!-- /app-layout -->
+
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+.Python
+pip-log.txt
+pip-delete-this-directory.txt
+
+# ── Virtual Environments ───────────────────────────────────────────────────────
+venv/
+env/
+ENV/
+.venv/
+.env/
+
+# ── Environment Variables ──────────────────────────────────────────────────────
+.env
+.env.local
+.env.production
+*.env
+
+# ── Flask / App Specific ───────────────────────────────────────────────────────
+instance/
+.webassets-cache
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# ── Uploaded Files (user data — not committed) ────────────────────────────────
+uploads/
+*.upload
+
+# ── Excel Exports (generated at runtime) ──────────────────────────────────────
+Plant_Location_Optimization_Report.xlsx
+*_Report.xlsx
+*_export.xlsx
+
+# ── OS Files ──────────────────────────────────────────────────────────────────
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# ── IDE / Editor ──────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.classpath
+
+# ── Jupyter Notebooks ─────────────────────────────────────────────────────────
+.ipynb_checkpoints/
+*.ipynb
+
+# ── Testing ───────────────────────────────────────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# ── Logs ──────────────────────────────────────────────────────────────────────
+*.log
+logs/
